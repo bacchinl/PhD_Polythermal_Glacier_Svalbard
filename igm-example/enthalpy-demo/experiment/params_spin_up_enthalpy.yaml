@@ -21,10 +21,7 @@ defaults:
     - my_local
     - plot_CTS
 
-hydra:
-  run:
-    dir: outputs/forward
-
+  
 inputs:
   local:
     filename: input_Dronbreen.nc
