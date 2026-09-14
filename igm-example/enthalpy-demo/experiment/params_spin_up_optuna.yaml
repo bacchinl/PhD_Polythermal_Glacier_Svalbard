@@ -89,7 +89,3 @@ processes:
     save: 400.0
     
 
-outputs:
-  my_local:
-    write_ts: False
-
