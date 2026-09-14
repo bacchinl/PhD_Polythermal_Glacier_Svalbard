@@ -9,9 +9,8 @@
 
 defaults:
   - /user/conf/outputs@outputs.my_local: my_local
-    #- /user/conf/processes@processes.clim_spin_up: clim_spin_up
   - /user/conf/processes@processes.clim_load_climate: clim_load_climate 
-  - /user/conf/processes@processes: #.track_CTS_err: 
+  - /user/conf/processes@processes:  
     - track_CTS_err
 
   - override /inputs: 
@@ -38,10 +37,7 @@ defaults:
 inputs:
   local:
      type: netcdf
-       #filename: input_Ragna-Mariebreen.nc
      filename: input_Dronbreen.nc
-     coarsening:
-       ratio: 3
      
      
 processes:

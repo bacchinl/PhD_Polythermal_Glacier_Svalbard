@@ -24,8 +24,6 @@ defaults:
 inputs:
   local:
     filename: input_Dronbreen.nc
-    coarsening:
-      ratio: 3
   
 
 processes:
