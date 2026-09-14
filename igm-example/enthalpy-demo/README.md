@@ -1,6 +1,6 @@
 # Enthalpy module demonstration - Drønbreen
 
-**A specific example get familiar with the enthalpy module capacities.**
+**A specific example to get familiar with the enthalpy module capacities.**
 
 
 This example is divided into two parts:
@@ -59,6 +59,6 @@ For optuna : `python plot_optuna.py` or `optuna-dashboard sqlite:///example_optu
 
 For the hydrothermal structure :
 - Single run : `Codes_plot/plot_CTS.py` to make gifs, `Codes_plot/plot_all_CTS.py` to plot all the available observation and compare it to the simulation.
-- Ensemble : `Codes_plot/ensemble_CTS.py` to plot the 5 (can be changed according to the number your running) best modelled CTS and compare it to the observed one (with uncertainities)
+- Ensemble : `Codes_plot/ensemble_CTS.py` to plot the 5 (can be changed according to the number of run you are running) best modelled CTS (lowest RMSE) and compare it to the observed one (including the uncertainities on the observations)
 
 
