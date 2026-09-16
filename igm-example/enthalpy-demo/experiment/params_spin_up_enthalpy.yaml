@@ -87,8 +87,6 @@ outputs:
     vars_to_save:
       - topg
       - usurf
-      - uvelsurf
-      - vvelsurf
       - thk
       - E
       - E_pmp
