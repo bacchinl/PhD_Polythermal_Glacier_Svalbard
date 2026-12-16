@@ -53,9 +53,9 @@ def compute_refreezing_heat(cfg: DictConfig, state: State) -> None:
         
     L_ice = cfg.processes.enthalpy.thermal.L_ice
     rho_w = cfg.processes.enthalpy.drainage.water_density
-    rho_firn = 550 ##kg par m cube
+    rho_i = cfg.processes.iceflow.physics.ice_density
 
-    heat = frac_refreezing*L_ice #*rho_w/rho_firn  #compute_heat_refreeze_tf(frac_refreezing,omega,L_ice)
+    heat = frac_refreezing*L_ice *rho_w/rho_i  #compute_heat_refreeze_tf(frac_refreezing,omega,L_ice)
     state.refreezing_heat = heat * tf.cast(firn_mask, state.E.dtype)
     
     #refreezed_water = frac_refreezing * tf.cast(firn_mask, state.omega.dtype)

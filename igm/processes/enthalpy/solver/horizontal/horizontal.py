@@ -2,7 +2,7 @@
 
 # Copyright (C) 2021-2025 IGM authors
 # Published under the GNU GPL (Version 3), check at the LICENSE file
-
+import tensorflow as tf
 from omegaconf import DictConfig
 
 from igm.common import State
@@ -19,6 +19,11 @@ def update_horizontal(cfg: DictConfig, state: State) -> None:
     Updates state.E (J kg^-1).
     """
     V_U_to_E = state.iceflow.discr_v.enthalpy.V_U_to_E
-    state.E -= state.dt * compute_advection_upwind(
+
+    dE= state.dt * compute_advection_upwind(
         state.U, state.V, V_U_to_E, state.E, state.dx
-    )
+        )
+    if isinstance(state.E, tf.Variable):
+        state.E.assign_sub(dE)
+    else:
+        state.E = state.E - dE

@@ -8,6 +8,7 @@ from omegaconf import DictConfig
 from igm.common import State
 
 from .dissipation import compute_dissipation
+from .shelf import compute_shelf
 from .solver import update_enthalpy
 from .surface import compute_surface
 from .temperature import compute_pa, compute_pmp, compute_temperature
@@ -35,13 +36,16 @@ def update(cfg: DictConfig, state: State) -> None:
     E_s, _ = compute_surface(cfg, state)
 
     # Pressure melting point enthalpy
-    E_pmp, _ = compute_pmp(cfg, state)
+    E_pmp, T_pmp = compute_pmp(cfg, state)
+
+    # Columns in contact with the ocean and their basal enthalpy
+    ocean, E_shelf = compute_shelf(cfg, state, T_pmp)
 
     # Volumetric strain heating and basal frictional heating
     strain_heat, friction_heat = compute_dissipation(cfg, state)
 
     # (ii) SOLVE FOR ENTHALPY (state.E, state.basal_melt_rate)
-    update_enthalpy(cfg, state, strain_heat, friction_heat, E_pmp, E_s)
+    update_enthalpy(cfg, state, strain_heat, friction_heat, E_pmp, E_s, ocean, E_shelf)
 
 
 def finalize(cfg: DictConfig, state: State) -> None:
@@ -54,6 +58,7 @@ def compute_diagnostics(cfg: DictConfig, state: State, requested=None) -> None:
     T, omega = compute_temperature(cfg, state, E_pmp)
     T_pa = compute_pa(cfg, state, T)
     T_pa_b = T_pa[0]
+    strain_heat, friction_heat = compute_dissipation(cfg, state)
 
     computed = {
         "E_s": E_s,
@@ -64,6 +69,8 @@ def compute_diagnostics(cfg: DictConfig, state: State, requested=None) -> None:
         "omega": omega,
         "T_pa": T_pa,
         "T_pa_b": T_pa_b,
+        "strain_heat": strain_heat,
+        "friction_heat": friction_heat,
     }
     for var in (requested if requested is not None else computed):
         setattr(state, var, computed[var])

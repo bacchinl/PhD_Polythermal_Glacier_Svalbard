@@ -10,6 +10,7 @@ from igm.common import State
 from igm.common.fields import get_tau_ref
 from igm.utils.grad.grad import grad_xy, pad_x, pad_y, pad_z
 from igm.utils.grad.strain_rate import compute_eps_dot2, correct_grad_zeta_to_z
+from igm.processes.thk.masks import weights_gr
 
 
 def compute_strain_heat(cfg: DictConfig, state: State) -> tf.Tensor:
@@ -164,7 +165,7 @@ def compute_friction_heat(cfg: DictConfig, state: State) -> tf.Tensor:
 
     Dispatches on `cfg.processes.iceflow.physics.sliding.law`:
 
-      * weertman    : heat ∝ slidingco · |u_b|^(1+1/m)   (legacy)
+      * weertman    : heat ∝ (tau_ref·u_ref^(-1/m)) · |u_b|^(1+1/m)
       * mohr_coulomb: heat ∝ (N·tan(phi)·u_ref^(-1/m)) · |u_b|^(1+1/m)
                       i.e. the effective Weertman-style C is built from
                       state.effective_pressure and the law's friction angle.
@@ -179,7 +180,8 @@ def compute_friction_heat(cfg: DictConfig, state: State) -> tf.Tensor:
     if law == "weertman":
         m = cfg_sl.exponent
         u_regu = cfg_sl.regularization
-        C = get_tau_ref(state)
+        tau_ref = get_tau_ref(state)
+        C = tau_ref * tf.pow(tf.cast(cfg_sl.u_ref, tau_ref.dtype), -1.0 / m)
     elif law == "mohr_coulomb":
         m = cfg_sl.exponent
         u_regu = cfg_sl.regularization
@@ -216,19 +218,20 @@ def compute_friction_heat(cfg: DictConfig, state: State) -> tf.Tensor:
         tauc = tf.where(state.thk > 0.0, tauc, cfg_sl.tauc_ice_free)
         tauc = tf.clip_by_value(tauc, cfg_sl.tauc_min, cfg_sl.tauc_max)
         C = tauc * tf.pow(tf.cast(cfg_sl.u_ref, tauc.dtype), -1.0 / m)
-        if cfg.processes.enthalpy.solver.sliding_co_thermal_switch :
-            if hasattr(state, "T") & hasattr(state, "T_pmp"):
-                T, T_pmp = state.T, state.T_pmp
-            else:
-                print(" T and T_pmp not in State, see compute_diagnostics function")
-            T0 = cfg.processes.enthalpy.thermal.thermal_switch.T0
-            Tb = T[1,:,:]
-            T_pmp_b = T_pmp[1,:,:]
-            C = C * tf.exp((T_pmp_b - Tb) / T0)
     else:
         raise ValueError(
             f"compute_friction_heat: unsupported sliding law '{law}' "
             "(supported: 'weertman', 'mohr_coulomb')"
+        )
+
+    # use_subgrid_gl: the friction is weighted by the grounded fraction
+    # around each node, as the ice-flow inputs (get_inputs_from_state)
+    if cfg_sl.use_mask_gr and cfg_sl.use_subgrid_gl:
+        C = C * weights_gr(
+            state.thk,
+            state.topg,
+            state.water_level,
+            cfg_physics.water_density / cfg_physics.ice_density,
         )
 
     V_b = state.iceflow.discr_v.V_b
@@ -244,8 +247,6 @@ def compute_friction_heat(cfg: DictConfig, state: State) -> tf.Tensor:
         u_regu,
         V_b,
     )
-
-
 
 
 @tf.function
