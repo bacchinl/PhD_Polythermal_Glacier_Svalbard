@@ -1,1 +1,1 @@
-from .refreezing import add_refreezing_heat_source
+from .refreezing import compute_refreezing_heat
